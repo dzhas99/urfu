@@ -1,0 +1,11 @@
+{
+  "model": "CatBoost 360",
+  "n": 10000,
+  "model_sha256": "7e1645b8ef1d219af75807bccdb4d0f60e66ea483d04359cc3ff56f36e23ebac",
+  "csv_sha256": "5a4a90925ce3c4fa86ccb49abe864075c0180a07d986437a4ec3968cd4bf1a7b",
+  "calendar_sha256": "de75769f16b400feed0362f2ca8a8d6759ad370f16ae8736d25594aee75ff810",
+  "validation_sha256": "f6884de900a4dc44f4ea76e884ce1e58d4d1f0866d9008a24b22b6149423d734",
+  "candidates_sha256": "f0609d5ac9c0667c4485e29bf57d39d0ea1505ade544e726f08494299f3c4e28",
+  "validation_predictions_sha256": "15011fac539257a20ee0f7feedfd691f27b320fd739fa6ce53f2b8e1d0ce777c",
+  "predictions_sha256": "7a49cc1183a9e95dd672d29fe0d908486b59e1ba00614519b725298a219a4d4d"
+}

@@ -1,0 +1,13 @@
+data/
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+.env
+.DS_Store
+.vscode/
+.idea/
+catboost_info/
+results/*
+!results/delivery.joblib
+!results/receipt.json
+!results/scorecard.csv
