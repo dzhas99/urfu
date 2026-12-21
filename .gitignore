@@ -11,3 +11,5 @@ results/*
 !results/delivery.joblib
 !results/receipt.json
 !results/scorecard.csv
+!results/search.csv
+!results/focus.csv
