@@ -1,0 +1,14 @@
+{
+  "model": "CatBoost 640",
+  "control_period_used_before": true,
+  "n": 10000,
+  "search_sha256": "c4c2369a727f9158f3cf14be8fca8a3807551aa7bf69c93b94d2d2de3c077907",
+  "focus_sha256": "5ebac2fbfd87a6d487fefff6b575c66b1476fd9ea9b88e9e96ae561810453561",
+  "model_sha256": "8e7b9453164c2bdeda205bbd41513e876a4b625b434446833bc5e41f7b7e053f",
+  "csv_sha256": "5a4a90925ce3c4fa86ccb49abe864075c0180a07d986437a4ec3968cd4bf1a7b",
+  "calendar_sha256": "de75769f16b400feed0362f2ca8a8d6759ad370f16ae8736d25594aee75ff810",
+  "validation_sha256": "6430979511bd0f3a2354415415e2bbca638c80711bbfb9e6bb19efe96a1935ba",
+  "candidates_sha256": "8fce7226c32ce06e1368df86f77c589f786254897a22b23a514c981f5ef4302a",
+  "validation_predictions_sha256": "1d294b57c2e1dc62b8092efa96c8ee17ca8583b2e6019055b44fe8b23a0f975e",
+  "predictions_sha256": "8eab7a84c44234057ae1f6fe7ef836b0678fbdefd7fb35b252009d53ff8ea5b3"
+}

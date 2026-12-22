@@ -22,9 +22,9 @@
 ## Как запустить
 
 1. [Откройте ноутбук в Colab](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb).
-2. Выберите «Среда выполнения → Выполнить все». Данные скачаются автоматически. Подбор параметров может занять больше часа.
+2. Выберите «Среда выполнения → Выполнить все». Данные скачаются автоматически. В Colab без сохранённых результатов подбор параметров может занять больше часа.
 
-Для запуска на компьютере я использовал Python 3.12. Откройте папку проекта в терминале и выполните команды.
+Для запуска на компьютере я использовал Python 3.12. Скачайте репозиторий целиком и выполните в папке проекта две команды.
 
 ```bash
 python -m pip install -r requirements.txt jupyterlab
@@ -33,6 +33,8 @@ python -m jupyterlab delivery.ipynb
 
 В JupyterLab запустите все ячейки по порядку. В начале ноутбука есть оглавление по слайдам, в ячейке [52] — пример прогноза.
 
-[Готовая модель](results/delivery.joblib) лежит в `results`. Версии библиотек указаны в [requirements.txt](requirements.txt). Файл `.gitignore` исключает данные и промежуточные расчёты.
+В [results](results) лежат готовая модель `delivery.joblib`, таблица ошибок `scorecard.csv` и контрольные суммы файлов `receipt.json`. Из `search.csv` и `focus.csv` ноутбук берёт результаты подбора параметров. Чтобы пересчитать их с нуля, поставьте `use_logs = False` в ячейке [24].
+
+Версии библиотек указаны в [requirements.txt](requirements.txt). Файл `.gitignore` исключает исходные данные и временные файлы.
 
 [Данные на Kaggle](https://www.kaggle.com/datasets/razanihababdellatif/food-delivery-orders-and-eta-logistics-dataset) · Razan Ihab · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
