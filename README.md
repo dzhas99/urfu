@@ -10,7 +10,7 @@
 
 При оформлении заказа я прогнозирую, сколько минут пройдёт до вручения. Целевая переменная — `actual_delivery_time_minutes`. Для сравнения беру прогноз сервиса (ETA) из столбца `estimated_delivery_time_minutes`. Основная метрика MAE показывает, на сколько минут в среднем ошибается прогноз независимо от направления ошибки.
 
-За 25–30 октября 2025 года в тест попали 10 000 заказов. Из них 178 отменили. На оставшихся **9 822 доставках** я сравнил оба прогноза с фактическим временем.
+За 25–30 октября 2025 года в тест попали 10 000 заказов. Из них 178 отменили. На оставшихся **9 822 доставках** я сравнил оба прогноза с фактическим временем. У сервиса сумма абсолютных ошибок составила 55 397 минут. Получилось 55 397 / 9 822 ≈ **5,64 минуты** на доставку.
 
 | Показатель | ETA сервиса | CatBoost |
 |---|---:|---:|
@@ -25,7 +25,7 @@ MAE снизилась на **2,226 минуты (39,5%)**. Разница в ч
 
 В половине случаев, когда CatBoost завышал срок, ошибка не превышала 2,87 минуты. Больше чем на 10 минут модель завысила срок в 65 случаях из 9 822 (0,66 %). Среди завышений больше пяти минут средняя величина ошибки оказалась близкой у CatBoost и сервиса (6,99 и 6,84 минуты). У модели такие завышения встречались примерно в семь раз чаще [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business).
 
-Завышенный срок может отпугнуть покупателя. Предлагаю 30 дней записывать оба прогноза, пока покупатель видит привычную ETA. Влияние нового срока на конверсию нужно проверить отдельным экспериментом.
+На этих заказах у CatBoost на 2 570 крупных занижений меньше, но на 1 001 крупное завышение больше. Как завышенный срок влияет на решение клиента оформить заказ, по этим данным определить нельзя.
 
 ## Как проверял модели
 
@@ -38,8 +38,22 @@ MAE снизилась на **2,226 минуты (39,5%)**. Разница в ч
 1. **7–11 октября.** Для каждого дня обучал модель на доступной к этому дню истории. В кросс-валидации (CV) усреднял MAE пяти дней с равным весом. Из 27 сочетаний первой сетки CatBoost лучший результат дали 240 деревьев глубины 4. Относительно 120 деревьев глубины 6 при том же шаге 0,08 ошибка снизилась на **1,70 секунды**. Затем проверил 360 деревьев.
 2. **Расширенный поиск на тех же днях.** На каждом из восьми алгоритмов провёл по 60 попыток с RandomizedSearchCV и ещё по 60 с Optuna. В 960 попытках было 844 разных сочетания алгоритма и параметров. Ещё 109 раз менял по одному параметру. CatBoost с 640 деревьями глубины 3, шагом 0,08 и L2 = 3 обошёл вариант с 360 деревьями на 1,17 секунды по MAE.
 3. **13–21 октября.** Для каждого из восьми алгоритмов сравнил настройки после уточнения границ сетки и после расширенного поиска на одних и тех же доставках. Здесь вариант с 640 деревьями уступил 360 деревьям на 0,11 секунды. За 17–21 октября отдельно проверил, как работает ежедневный выбор настроек по трём более ранним дням.
-4. **Валидация.** Из 5 000 заказов 87 попали в зазор, из оставшихся 101 заказ отменили. Сравнил 19 вариантов на 4 812 доставках с одинаковым весом каждого заказа. Минимальная MAE у CatBoost с 640 деревьями — 3,42223 минуты против 3,42787 у ближайшего варианта с 360 деревьями. Разница в **0,34 секунды** зависит от периода. Отдельно проверил вклад справочника готовки. С ним MAE выбранной модели на валидации ниже на **0,83 секунды**.
-5. **Тест.** Переобучил выбранную модель на 34 395 доставках и сохранил прогнозы до чтения фактического времени тестовых заказов. Этот период уже рассматривал раньше, поэтому результат считаю повторной проверкой. Все 612 штормовых доставок теста пришлись на один день. Без них MAE составила 4,985 минуты у ETA и 3,416 у модели. Для независимой оценки нужен новый период.
+4. **Валидация.** Из 5 000 заказов я исключил 87 за последние шесть часов перед тестом и ещё 101 отменённый заказ. Сравнил 19 вариантов на 4 812 доставках с одинаковым весом каждого заказа. Минимальная MAE у CatBoost с 640 деревьями — 3,42223 минуты против 3,42787 у ближайшего варианта с 360 деревьями. Разница в **0,34 секунды** зависит от периода.
+5. **Тест.** Переобучил выбранную модель на 34 395 доставках и сохранил прогнозы до чтения фактического времени тестовых заказов. Результаты за эти даты я уже видел в предыдущей версии проекта. Для независимой оценки нужны новые заказы. Все 612 штормовых доставок теста пришлись на один день. Без них MAE составила 4,985 минуты у ETA и 3,416 у модели.
+
+Для слайда 5 я взял MAE трёх вариантов CatBoost на валидации из ячейки [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate). Для перевода в секунды умножил исходные значения на 60 и затем округлил.
+
+| Подбор параметров | Деревьев | Глубина | MAE, мин | MAE, с |
+|---|---:|---:|---:|---:|
+| GridSearchCV | 240 | 4 | 3,432 | 205,95 |
+| Расширение сетки | 360 | 4 | 3,428 | 205,67 |
+| Optuna с уточнением | 640 | 3 | 3,422 | 205,33 |
+
+### Как время готовки влияет на прогноз
+
+В ячейке [[44]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=explain_one) я посчитал для каждого признака среднее абсолютное значение SHAP на валидации. Наибольший вклад в прогноз внесли расстояние (5,718 минуты), оценка времени готовки (4,595 минуты) и расстояние с учётом уровня пробок (4,081 минуты).
+
+Число **4,595 минуты** показывает, насколько в среднем оценка готовки сдвигала прогноз в ту или другую сторону. Чтобы узнать, как она повлияла на точность, я переобучил CatBoost без этого признака. Со справочником MAE на валидации оказалась ниже на **0,83 секунды** [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair).
 
 ### Почему в основной модели нет фактического времени готовки
 
@@ -56,22 +70,24 @@ MAE снизилась на **2,226 минуты (39,5%)**. Разница в ч
 
 В эксперименте число крупных завышений снизилось на 468 случаев (77,6 %). Эта копия не участвовала в выборе модели и не применялась на тесте. В трёх строках валидации готовка даже превысила длительность всей доставки. Я сохранил их в обоих вариантах, чтобы сравнить одинаковые заказы.
 
-Если ресторан может дать предварительную оценку при оформлении, стоит записывать её вместе со временем получения и сравнить со справочником на новых заказах. Переносить на неё результат 2,06 минуты пока оснований нет.
+### Что можно проверить дальше
+
+Предлагаю обучить отдельную модель на завершённых заказах ресторана и передавать её прогноз времени готовки в CatBoost вместо медианы. Для каждого заказа при обучении такой прогноз нужно получать только по более ранним данным. На новых заказах я бы сравнил MAE двух вариантов. Отдельную модель готовки я пока не обучал. Результат 2,06 минуты относится только к эксперименту с фактическим временем.
 
 ## Где проверить цифры из презентации
 
-В квадратных скобках указаны номера исполнения в сохранённом [ноутбуке](delivery.ipynb). Ссылки открывают начало каждого расчёта в Colab. В разделе 18 я отдельно разобрал замечания после предзащиты и свои исправления.
+Номера ячеек совпадают с [сохранённым ноутбуком](delivery.ipynb). Ссылки открывают соответствующие ячейки в Colab. Для диапазона ссылка ведёт к первой ячейке.
 
-| Слайд | Ячейки | Что проверить |
+| Слайд | Что проверить | Где в ноутбуке |
 |---|---|---|
-| 1 | Раздел 1 | Тема проекта и ссылка на репозиторий |
-| 2 | [[6]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=late_check) | Пример заказа и расчёт абсолютной ошибки |
-| 3 | [[4]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=calendar), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate), [[47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control) | Разбиение, зазор перед тестом и пример заказа, который ещё был в пути |
-| 4 | [[28–29]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=candidates), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) | Девять алгоритмов, 19 вариантов и сравнение MAE |
-| 5 | [[19–30]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=grid_space), [[38]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=stability), [[41–42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) | Настройки CatBoost и выбор между 360 и 640 деревьями |
-| 6 | [[8–10]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=fields), [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair), [[43]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=importance) | Справочник готовки, условный эксперимент и важность признаков |
-| 7 | [[46–48]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=predict_holdout), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) | Прогноз основной модели, частота и величина завышений |
-| 8 | [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair), [[47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) | Ошибки на тысячу доставок и рекомендации сервису |
+| 1. Прогноз времени доставки еды | Тема проекта и ссылка на репозиторий. | [Раздел 1](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=task) |
+| 2. Задача и метрика | Средняя ошибка сервиса за 25–30 октября. Сумма абсолютных ошибок составила 55 397 минут на 9 822 доставки. MAE равна 5,64 минуты. | [[47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) |
+| 3. Что я исправил после предзащиты | Единое разбиение по времени, зазор в 6 часов и 4 812 доставок для валидации. Проверка признаков и расширение сетки параметров. | [Раздел 18](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=feedback), [[4]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=calendar), [[11–12]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=windows), [[19–27]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=grid_space), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) |
+| 4. Сравнение девяти алгоритмов по MAE, мин | 19 вариантов. Ошибки на обучении, среднее и разброс по дням за 7–11 октября, результат на валидации. | [[11–12]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=windows), [[28–29]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=candidates), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) |
+| 5. Почему я выбрал CatBoost с 640 деревьями | MAE в минутах и секундах для 240, 360 и 640 деревьев. Сравнение моделей с 360 и 640 деревьями на разных датах. | [[19–30]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=grid_space), [[38]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=stability), [[41–42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) |
+| 6. Как время готовки влияет на прогноз | Оценка по прошлым заказам, вклад трёх признаков по SHAP и отдельный эксперимент с фактическим временем готовки. | [[8–10]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=fields), [[44]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=explain_one), [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair) |
+| 7. Сравнение с сервисом за 25–30 октября | MAE сервиса и CatBoost на 9 822 доставках, доля ошибок больше 5 минут и величина завышений. | [[46–47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=predict_holdout), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) |
+| 8. Выводы и рекомендации | На тысячу доставок у CatBoost примерно на 160 крупных ошибок меньше. Отдельную модель для прогноза времени готовки я предлагаю проверить в будущем. | [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business), [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair) |
 
 ## Как запустить
 
