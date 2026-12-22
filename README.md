@@ -21,7 +21,11 @@
 
 MAE снизилась на **2,226 минуты (39,5%)**. Разница в числе крупных ошибок на тысячу доставок равна (3 982 − 2 413) × 1 000 / 9 822 ≈ **160**. На ту же тысячу доставок приходится на 262 крупных занижения меньше и на 102 крупных завышения больше. [Исходные суммы и расчёт долей](results/scorecard.csv) собраны в ячейке [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business).
 
-На ранних доставках я проверил, что разметка `late_delivery` совпадает с опозданием больше чем на пять минут [[6]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=late_check). Для завышений взял такой же порог. Завышенный срок может отпугнуть покупателя. Предлагаю 30 дней записывать оба прогноза, пока покупатель видит привычную ETA. Влияние нового срока на конверсию нужно проверить отдельным экспериментом.
+На ранних доставках я проверил, что разметка `late_delivery` совпадает с опозданием больше чем на пять минут [[6]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=late_check). Для завышений взял такой же порог.
+
+В половине случаев, когда CatBoost завышал срок, ошибка не превышала 2,87 минуты. Больше чем на 10 минут модель завысила срок в 65 случаях из 9 822 (0,66 %). Среди завышений больше пяти минут средняя величина ошибки оказалась близкой у CatBoost и сервиса (6,99 и 6,84 минуты). У модели такие завышения встречались примерно в семь раз чаще [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business).
+
+Завышенный срок может отпугнуть покупателя. Предлагаю 30 дней записывать оба прогноза, пока покупатель видит привычную ETA. Влияние нового срока на конверсию нужно проверить отдельным экспериментом.
 
 ## Как проверял модели
 
@@ -37,19 +41,37 @@ MAE снизилась на **2,226 минуты (39,5%)**. Разница в ч
 4. **Валидация.** Из 5 000 заказов 87 попали в зазор, из оставшихся 101 заказ отменили. Сравнил 19 вариантов на 4 812 доставках с одинаковым весом каждого заказа. Минимальная MAE у CatBoost с 640 деревьями — 3,42223 минуты против 3,42787 у ближайшего варианта с 360 деревьями. Разница в **0,34 секунды** зависит от периода. Отдельно проверил вклад справочника готовки. С ним MAE выбранной модели на валидации ниже на **0,83 секунды**.
 5. **Тест.** Переобучил выбранную модель на 34 395 доставках и сохранил прогнозы до чтения фактического времени тестовых заказов. Этот период уже рассматривал раньше, поэтому результат считаю повторной проверкой. Все 612 штормовых доставок теста пришлись на один день. Без них MAE составила 4,985 минуты у ETA и 3,416 у модели. Для независимой оценки нужен новый период.
 
+### Почему в основной модели нет фактического времени готовки
+
+Клиенту нужен прогноз при оформлении заказа. Сколько времени кухня действительно потратила на этот заказ, можно узнать только после приготовления. В данных нет отметки, когда ресторан заполнил поле `restaurant_preparation_time_minutes`. Если подставить итоговую длительность при оформлении, модель получит сведения из будущего. Такое использование поля приведёт к утечке данных даже при разбиении по датам.
+
+После выбора модели я отдельно проверил, что изменилось бы, если бы это время было известно заранее. В ячейке [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair) я обучил копию CatBoost на тех же 29 403 доставках. В копиях данных заменил только оценку готовки по прошлым заказам на записанное время готовки конкретного заказа.
+
+| На 4 812 доставках валидации | Основная модель со справочником | Фактическое время в эксперименте |
+|---|---:|---:|
+| MAE, мин | 3,42 | 2,06 |
+| Срок завышен более чем на 5 минут | 603 (12,53 %) | 135 (2,81 %) |
+| Срок занижен более чем на 5 минут | 558 | 113 |
+| Всего ошибок больше 5 минут | 1 161 | 248 |
+
+В эксперименте число крупных завышений снизилось на 468 случаев (77,6 %). Эта копия не участвовала в выборе модели и не применялась на тесте. В трёх строках валидации готовка даже превысила длительность всей доставки. Я сохранил их в обоих вариантах, чтобы сравнить одинаковые заказы.
+
+Если ресторан может дать предварительную оценку при оформлении, стоит записывать её вместе со временем получения и сравнить со справочником на новых заказах. Переносить на неё результат 2,06 минуты пока оснований нет.
+
 ## Где проверить цифры из презентации
 
 В квадратных скобках указаны номера исполнения в сохранённом [ноутбуке](delivery.ipynb). Ссылки открывают начало каждого расчёта в Colab. В разделе 18 я отдельно разобрал замечания после предзащиты и свои исправления.
 
 | Слайд | Ячейки | Что проверить |
 |---|---|---|
-| 1–2 | [[3–7]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=download) | Источник, календарь, первые 9 325 заказов, отмены, медианы по расстоянию и пробкам |
-| 3 | [[4]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=calendar), [[8–12]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=fields), [[45–46]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=save) | Границы выборок, справочник, шесть полей заказа, девять признаков и проверка доступности ответов |
-| 4 | [[17–18]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=controls), [[28–29]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=candidates), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate), [[45]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=save) | Базовые прогнозы, все 19 вариантов, таблица по девяти алгоритмам и размер итоговой выборки |
-| 5 | [[19–30]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=grid_space), [[33–34]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=nested), [[35–38]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=windows_next), [[39–40]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=nested_test), [[41–42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) | Сетки, поиск и уточнение параметров, изменение данных, восемь пар настроек, вложенная проверка, шторм и интервалы прогноза |
-| 6 | [[13–16]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=groups), [[31–32]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=geo_fit), [[42–44]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair) | Отбор и масштабирование признаков, полиномы, география, эффекты исключения и перемешивания полей, разбор одного прогноза |
-| 7 | [[45–46]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=save), [[47–50]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control) | Прогнозы на тесте, ошибки по группам, отдельные заказы и чувствительность к выбору дней |
-| 8 | [[47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) | Занижения и завышения, разница на тысячу доставок, условия пилота |
+| 1 | Раздел 1 | Тема проекта и ссылка на репозиторий |
+| 2 | [[6]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=late_check) | Пример заказа и расчёт абсолютной ошибки |
+| 3 | [[4]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=calendar), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate), [[47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control) | Разбиение, зазор перед тестом и пример заказа, который ещё был в пути |
+| 4 | [[28–29]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=candidates), [[41]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) | Девять алгоритмов, 19 вариантов и сравнение MAE |
+| 5 | [[19–30]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=grid_space), [[38]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=stability), [[41–42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=validate) | Настройки CatBoost и выбор между 360 и 640 деревьями |
+| 6 | [[8–10]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=fields), [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair), [[43]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=importance) | Справочник готовки, условный эксперимент и важность признаков |
+| 7 | [[46–48]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=predict_holdout), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) | Прогноз основной модели, частота и величина завышений |
+| 8 | [[42]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=val_pair), [[47]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=control), [[51]](https://colab.research.google.com/github/dzhas99/urfu/blob/main/delivery.ipynb#scrollTo=business) | Ошибки на тысячу доставок и рекомендации сервису |
 
 ## Как запустить
 
